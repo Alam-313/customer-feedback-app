@@ -1,0 +1,39 @@
+steps:
+# Step 1: Build Docker Image
+- name: 'gcr.io/cloud-builders/docker'
+  id: Build
+  args:
+    - 'build'
+    - '-t'
+    - 'gcr.io/$PROJECT_ID/customer-feedback-app:$SHORT_SHA' # Tag with short SHA for unique versioning
+    - '.' # Build context is the current directory (root of the repo)
+
+# Step 2: Push Docker Image to GCR
+- name: 'gcr.io/cloud-builders/docker'
+  id: Push
+  args:
+    - 'push'
+    - 'gcr.io/$PROJECT_ID/customer-feedback-app:$SHORT_SHA'
+
+# Step 3: Deploy to GKE
+# Use kubectl to set the new image for the deployment
+# This step requires the Cloud Build service account to have GKE developer permissions
+- name: 'gcr.io/cloud-builders/kubectl'
+  id: Deploy
+  args:
+    - 'set'
+    - 'image'
+    - 'deployment/feedback-app-deployment' # Name of your Kubernetes Deployment
+    - 'feedback-app-container=gcr.io/$PROJECT_ID/customer-feedback-app:$SHORT_SHA' # Container name and new image
+  env:
+    - 'CLOUDSDK_COMPUTE_REGION=${_GKE_REGION}' # Use a variable for the GKE region
+    - 'CLOUDSDK_CONTAINER_CLUSTER=${_GKE_CLUSTER}' # Use a variable for the GKE cluster name
+
+images:
+- 'gcr.io/$PROJECT_ID/customer-feedback-app:$SHORT_SHA'
+
+# Define substitutions for GKE deployment
+# These will be set in the Cloud Build trigger
+substitutions:
+  _GKE_REGION: 'us-east1' # Default GKE region (REPLACE if your cluster is elsewhere)
+  _GKE_CLUSTER: 'feedback-cluster' # Default GKE cluster name (REPLACE if your cluster has a different name)
