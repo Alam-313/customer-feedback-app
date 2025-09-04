@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: feedback-app-deployment
+  labels:
+    app: feedback-app
+spec:
+  replicas: 2 # Minimum 2 replicas for high availability
+  selector:
+    matchLabels:
+      app: feedback-app
+  template:
+    metadata:
+      labels:
+        app: feedback-app
+    spec:
+      containers:
+      - name: feedback-app-container
+        image: gcr.io/clean-phoenix-471108-t7/customer-feedback-app:latest # <<< IMPORTANT: REPLACE YOUR_PROJECT_ID
+        ports:
+        - containerPort: 8080 # Your application listens on port 8080
